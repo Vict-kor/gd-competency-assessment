@@ -519,3 +519,6 @@ textarea:focus-visible { outline: 3px solid #9a7ee9; outline-offset: 4px; }
   .section-heading-actions { justify-content: flex-start; }
 }
 @media (max-width: 700px) { .custom-criterion-actions { margin-left: 0; } }
+
+.document-download-hint { max-width: 76ch; color: #53617a; font-size: 1rem; line-height: 1.8; }
+.draft-storage-note { margin: 36px 0 0; padding: 18px 22px; background: #edf1f7; border-radius: 10px; color: #55647b; font-size: .9rem; line-height: 1.8; }

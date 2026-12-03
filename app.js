@@ -12,7 +12,6 @@ let summaryVisible = false;
 let materialsVisible = false;
 let saveTimer;
 let toastTimer;
-let pendingImport;
 let criterionEditId = null;
 let criterionDeleteId = null;
 
@@ -56,12 +55,12 @@ function save() {
   clearTimeout(saveTimer);
   state.updatedAt = new Date().toISOString();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); showSaveStatus('Черновик сохранён'); }
-  catch { showSaveStatus('Сохраните через экспорт', false); }
+  catch { showSaveStatus('Черновик не сохранён — скачайте портрет', false); }
 }
 function validateProfile(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || ![1,2,3,4,5,6,7,8,9,10].includes(data.version) ||
       !data.ratings || typeof data.ratings !== 'object' || Array.isArray(data.ratings)) {
-    throw new Error('Выберите JSON-профиль, выгруженный из этого интерфейса.');
+    throw new Error('Некорректный сохранённый черновик.');
   }
   const customCriteria = validateCustomCriteria(data.customCriteria);
   const validIds = new Set([...config.sections.flatMap(catalogItems),...customCriteria].map(item => item.id));
@@ -123,7 +122,7 @@ function restore() {
         toast('Предустановленная отметка GDD снята. Выберите её важность самостоятельно.');
       } else if (previous.version < 4) toast('Профиль обновлён. Общие требования перенесены, прежние отметки сохранены для проверки.');
     }
-  } catch { toast('Не удалось восстановить черновик. Можно импортировать сохранённый JSON.'); }
+  } catch { toast('Не удалось восстановить черновик. Заполните профиль заново.'); }
   refreshItems();
   fillFields();
 }
@@ -247,38 +246,6 @@ function downloadFile(blob,filename) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }
-function exportProfile() {
-  save();
-  const result = {...state, exportedAt:new Date().toISOString(), role:config.role,
-    screeningMinimum:screeningMinimum(),
-    sourceFlags:{green:state.materials.filter(source => source.flag === 'green'),red:state.materials.filter(source => source.flag === 'red')},
-    requirements:config.ratingOptions.map(([rating,label]) => ({rating,label,groups:requirementGroups(rating)})),
-    ratingOptions:config.ratingOptions};
-  downloadFile(new Blob([JSON.stringify(result,null,2)],{type:'application/json;charset=utf-8'}),`gd-hiring-profile-${new Date().toISOString().slice(0,10)}.json`);
-  toast('JSON-профиль подготовлен к скачиванию');
-}
-function applyImport(nextState) {
-  state = nextState;
-  refreshItems();
-  fillFields();
-  $('#search').value = '';
-  $('#unrated-only').checked = false;
-  save();
-  setView(materialsVisible ? 'materials' : summaryVisible);
-  updateProgress();
-  toast('Профиль импортирован');
-}
-async function importProfile(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    if (file.size > 1024*1024) throw new Error('Максимальный размер файла — 1 МБ.');
-    const next = validateProfile(JSON.parse(await file.text()));
-    if (Object.keys(state.ratings).length || state.customCriteria.length || state.seniority || Object.keys(state.pendingPriorities).length || Object.keys(state.legacyRatings).length || JSON.stringify(state.materials) !== JSON.stringify(defaultMaterials())) { pendingImport = next; $('#import-dialog').returnValue='cancel'; $('#import-dialog').showModal(); }
-    else applyImport(next);
-  } catch (error) { toast(error instanceof SyntaxError ? 'В файле некорректный JSON.' : error.message); }
-  finally { event.target.value = ''; }
-}
 function bindEvents() {
   $('#section-nav').addEventListener('click',event => {
     const button = event.target.closest('[data-section]');
@@ -331,7 +298,7 @@ function bindEvents() {
     if (activeSection === config.sections.length-1) setView(true,true);
     else { activeSection++; $('#search').value = ''; setView(false,true); }
   });
-  $('#export-button').addEventListener('click',exportProfile);
+  $('#view-portrait-button').addEventListener('click',() => setView(true,true));
   $('#portrait-docx-button').addEventListener('click',() => downloadPortrait('docx'));
   $('#portrait-pdf-button').addEventListener('click',() => downloadPortrait('pdf'));
   $('#skip-section-button').addEventListener('click',() => {
@@ -339,18 +306,12 @@ function bindEvents() {
     save(); renderCriteria();
     toast('Остальные требования раздела отмечены как «Неважно».');
   });
-  $('#import-button').addEventListener('click',() => $('#import-file').click());
-  $('#import-file').addEventListener('change',importProfile);
   $('#reset-button').addEventListener('click',() => { $('#reset-dialog').returnValue='cancel'; $('#reset-dialog').showModal(); });
   $('#reset-dialog').addEventListener('close',event => {
     if (event.target.returnValue !== 'reset') return;
     state = emptyState(); refreshItems(); fillFields(); activeSection = 0;
     $('#search').value = ''; $('#unrated-only').checked = false;
     save(); setView(false); toast('Создан пустой профиль требований');
-  });
-  $('#import-dialog').addEventListener('close',event => {
-    if (event.target.returnValue === 'replace' && pendingImport) applyImport(pendingImport);
-    pendingImport = null;
   });
   bindCriterionEvents();
   bindMaterialEvents();
