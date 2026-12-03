@@ -197,7 +197,7 @@ function priorityHtml(rating,label) {
   const groups = requirementGroups(rating);
   if (!groups.length) return '';
   const inner = groups.map(group => `<div class="requirement-category"><h4>${escapeHtml(group.title)}</h4><ul>${group.criteria.map(item => `<li>${escapeHtml(item.label)}</li>`).join('')}</ul></div>`).join('');
-  if (rating === 'irrelevant') return `<details class="full-profile"><summary>Не важно (${selectedRequirements(rating).length})</summary>${inner}</details>`;
+  if (rating === 'irrelevant') return `<details class="full-profile"><summary>Неважно (${selectedRequirements(rating).length})</summary>${inner}</details>`;
   return `<section class="requirement-tier tier-${rating}"><div class="minimum-heading"><h3>${escapeHtml(label)}</h3><span>${selectedRequirements(rating).length}</span></div>${rating === 'dealbreaker' ? '<p>Минимальные условия для рассмотрения кандидата.</p>' : ''}${inner}</section>`;
 }
 function previousRatingsHtml() {
@@ -337,7 +337,7 @@ function bindEvents() {
   $('#skip-section-button').addEventListener('click',() => {
     sectionItems(config.sections[activeSection]).forEach(item => { if (!state.ratings[item.id]) { state.ratings[item.id] = 'irrelevant'; delete state.pendingPriorities[item.id]; } });
     save(); renderCriteria();
-    toast('Остальные требования раздела отмечены как «Не важно».');
+    toast('Остальные требования раздела отмечены как «Неважно».');
   });
   $('#import-button').addEventListener('click',() => $('#import-file').click());
   $('#import-file').addEventListener('change',importProfile);

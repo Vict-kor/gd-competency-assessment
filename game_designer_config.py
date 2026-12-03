@@ -9,7 +9,7 @@ RATING_OPTIONS = [
     ('dealbreaker', 'Без этого не рассматриваем'),
     ('nice_to_have', 'Желательно'),
     ('strong_plus', 'Сильный плюс'),
-    ('irrelevant', 'Не важно'),
+    ('irrelevant', 'Неважно'),
 ]
 
 
